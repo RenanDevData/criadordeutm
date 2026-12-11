@@ -1,98 +1,242 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="utf-8" />
-  <title>Gerar CSV - Lista até fim do ano</title>
-  <style>
-    body { font-family: Arial, sans-serif; padding: 20px; }
-    button { background: #0b74de; color: #fff; border: 0; padding: 10px 16px; border-radius: 6px; cursor: pointer; font-weight: bold; }
-    input { margin: 8px 0; padding: 6px; border: 1px solid #ccc; border-radius: 4px; }
-    pre { background: #f5f5f5; padding: 10px; border-radius: 6px; margin-top: 15px; max-height: 200px; overflow:auto; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Construtor de UTM — GA4</title>
+<meta name="description" content="Construtor de links parametrizados para GA4: gere, copie e exporte URLs com UTM em lote.">
+<!-- GTM mantido do original -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-5XSBPDD2');</script>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--text:#1a1d21;--muted:#667085;--line:#e4e7ec;--brand:#0b5fff;--brand-d:#0848c2;--ok:#067647;--err:#b42318}
+*{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.container{max-width:760px;margin:32px auto;padding:0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px;box-shadow:0 1px 3px rgba(16,24,40,.06)}
+h1{font-size:26px;margin:0 0 4px} p.sub{color:var(--muted);margin:0 0 20px}
+h2{font-size:17px;margin:24px 0 10px} label{display:block;font-weight:600;font-size:14px;margin:14px 0 6px}
+label small{font-weight:400;color:var(--muted)} input,select,textarea{width:100%;padding:11px 12px;border:1px solid #d0d5dd;border-radius:8px;font:inherit;background:#fff}
+input:focus,select:focus,textarea:focus{outline:3px solid rgba(11,95,255,.18);border-color:var(--brand)}
+input[aria-invalid="true"]{border-color:var(--err)} .hint{font-size:13px;color:var(--muted);margin-top:5px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px} @media(max-width:560px){.grid{grid-template-columns:1fr}}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+button{border:0;border-radius:8px;padding:11px 16px;font:inherit;font-weight:600;cursor:pointer}
+.btn-primary{background:var(--brand);color:#fff} .btn-primary:hover{background:var(--brand-d)}
+.btn-ghost{background:#fff;border:1px solid #d0d5dd} .btn-ghost:disabled{opacity:.5;cursor:not-allowed}
+.error{color:var(--err);font-size:14px;margin-top:10px;white-space:pre-line}
+.result{margin-top:18px;display:grid;gap:10px}
+.link-box{border:1px solid var(--line);border-radius:10px;padding:12px;background:#f9fafb;word-break:break-all}
+.link-box code{font-size:14px} .link-box .actions{margin-top:8px;display:flex;gap:8px}
+.link-box .actions button{padding:7px 10px;font-size:14px}
+.history{margin-top:8px;font-size:14px;color:var(--muted)} .history button{background:none;border:0;color:var(--err);cursor:pointer;padding:0;font-size:14px;text-decoration:underline}
+footer{max-width:760px;margin:18px auto 40px;padding:0 16px;color:var(--muted);font-size:14px;display:flex;gap:16px;flex-wrap:wrap}
+footer a{color:inherit}
+</style>
 </head>
 <body>
-  <h1>Gerar CSV até fim do ano</h1>
-  <label for="dateInput">Data inicial (m/d/yyyy):</label><br/>
-  <input id="dateInput" type="text" value="4/1/2025" /><br/><br/>
-  <button id="downloadBtn">Baixar CSV</button>
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-5XSBPDD2" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
-  <pre id="preview"></pre>
+<main class="container">
+  <div class="card">
+    <h1>Construtor de UTM</h1>
+    <p class="sub">Para GA4. Cole até 6 URLs, preencha os parâmetros e gere os links prontos para copiar ou exportar em CSV.</p>
 
+    <form id="utmForm" novalidate>
+      <h2>1. URLs de destino</h2>
+      <label for="baseUrl1">URL 1 *</label>
+      <input type="url" id="baseUrl1" placeholder="https://www.cvc.com.br/..." required autocomplete="off">
+      <div id="urlsExtras"></div>
+      <div class="row"><button type="button" class="btn-ghost" id="addUrl">+ Adicionar URL</button></div>
+      <p class="hint">Se a URL já tiver parâmetros, os UTMs são adicionados sem apagar os existentes. Âncoras (#...) são preservadas no final.</p>
 
+      <h2>2. Parâmetros UTM</h2>
+      <div class="grid">
+        <div>
+          <label for="utm_id">utm_id <small>(opcional)</small></label>
+          <input type="text" id="utm_id" placeholder="ID da campanha no ads" autocomplete="off">
+        </div>
+        <div>
+          <label for="utmSource">utm_source *</label>
+          <input list="utmSourceOptions" id="utmSource" placeholder="google" required autocomplete="off">
+          <datalist id="utmSourceOptions">
+            <option value="google"><option value="facebook"><option value="instagram"><option value="bing"><option value="tiktok"><option value="cityads"><option value="melhores_destinos"><option value="viajala"><option value="push"><option value="crm"><option value="awin"><option value="skyscanner"><option value="newsletter">
+          </datalist>
+        </div>
+        <div>
+          <label for="utmMedium">utm_medium *</label>
+          <input list="utmMediumOptions" id="utmMedium" placeholder="cpc" required autocomplete="off">
+          <datalist id="utmMediumOptions">
+            <option value="cpc"><option value="cpa"><option value="affiliate"><option value="afiliado_direto"><option value="metabuscador"><option value="email"><option value="organic">
+          </datalist>
+        </div>
+        <div>
+          <label for="utmCampaign">utm_campaign <small>(opcional)</small></label>
+          <input type="text" id="utmCampaign" placeholder="promocao_julho" autocomplete="off">
+        </div>
+        <div>
+          <label for="utmTerm">utm_term <small>(opcional)</small></label>
+          <input type="text" id="utmTerm" placeholder="palavra-chave" autocomplete="off">
+        </div>
+        <div>
+          <label for="utmContent">utm_content <small>(opcional)</small></label>
+          <input type="text" id="utmContent" placeholder="banner_topo" autocomplete="off">
+        </div>
+      </div>
 
+      <label for="pmkt">MMM <small>(opcional, 1 a 100)</small></label>
+      <input type="number" id="pmkt" min="1" max="100" step="1" placeholder="Ex.: 12" inputmode="numeric">
 
-  <script>
-    const channels = [
-"google_ads",
-"bing",
-"facebook",
-"google_organic",
-"direct",
-"melhores_destinos",
-"viajala",
-"spotify",
-"CRM",
-"kayak",
-"admotion",
-"SMS",
-"Cityads",
-"awin",
-"tiktok",
-"afiliado_direto",
-"skyscanner",
-"Nao Categorizado"
-    ];
+      <div class="row">
+        <button type="submit" class="btn-primary">Gerar URLs com UTM</button>
+        <button type="reset" class="btn-ghost" id="limpar">Limpar formulário</button>
+      </div>
+      <p class="error" id="erro" role="alert" hidden></p>
+    </form>
 
+    <div id="resultado" aria-live="polite"></div>
+  </div>
+</main>
 
+<footer>
+  <span>Criado por Renan Salmazio</span>
+  <a href="./comousar.html">Como usar a ferramenta</a>
+  <a href="mailto:renansalmazio@gmail.com?subject=Sugest%C3%A3o%20e%20Melhoria%20para%20o%20Criador%20de%20UTM&amp;body=Ol%C3%A1!%20Minha%20sugest%C3%A3o%20para%20a%20ferramenta%20%C3%A9%3A">Enviar sugestão</a>
+</footer>
 
-    function formatDateUS(date) {
-      const m = date.getMonth() + 1;
-      const d = date.getDate();
-      const y = date.getFullYear();
-      return `${m}/${d}/${y}`;
-    }
+<script>
+"use strict";
+// Normaliza um valor UTM: sem espaços nas pontas, minúsculo, espaços -> _, sem acento.
+// Isso evita no GA4 "Google" e "google" virarem duas fontes diferentes.
+const slug = v => v.trim().toLowerCase()
+  .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+  .replace(/\s+/g, "_").replace(/[^a-z0-9_\-.]/g, "");
 
-    function buildCSV(startDateStr) {
-      let rows = [["Date","Channel"]];
-      let startDate = new Date(startDateStr);
-      let endDate = new Date(startDate.getFullYear(), 11, 31); // 12/31/ano
+const $ = id => document.getElementById(id);
+const urlsExtras = $("urlsExtras");
+let extraCount = 1; // URL 1 já existe; extras começam em 2
 
-      for (let dt = new Date(startDate); dt <= endDate; dt.setDate(dt.getDate() + 1)) {
-        const dateStr = formatDateUS(dt);
-        channels.forEach(ch => {
-          if (ch === "") {
-            rows.push(["",""]);
-          } else {
-            rows.push([dateStr, ch]);
-          }
-        });
-      }
-      return rows.map(r => r.join(",")).join("\r\n");
-    }
+function addUrlField(value = "") {
+  if (extraCount >= 6) return;
+  extraCount++;
+  const label = document.createElement("label");
+  label.setAttribute("for", "baseUrl" + extraCount);
+  label.textContent = "URL " + extraCount + " (opcional)";
+  const input = document.createElement("input");
+  input.type = "url"; input.id = "baseUrl" + extraCount;
+  input.placeholder = "https://exemplo.com"; input.autocomplete = "off"; input.value = value;
+  urlsExtras.append(label, input);
+  if (extraCount >= 6) $("addUrl").disabled = true;
+}
+$("addUrl").addEventListener("click", () => addUrlField());
 
-    const dateInput = document.getElementById('dateInput');
-    const previewEl = document.getElementById('preview');
+function getUrls() {
+  const list = [];
+  for (let i = 1; i <= extraCount; i++) {
+    const el = $("baseUrl" + i);
+    if (el && el.value.trim()) list.push({ el, value: el.value.trim() });
+  }
+  return list;
+}
 
-    function updatePreview() {
-      previewEl.textContent = buildCSV(dateInput.value).split("\r\n").slice(0,30).join("\r\n") + "\n...";
-    }
+function buildUrl(base, params) {
+  let url;
+  try { url = new URL(/^https?:\/\//i.test(base) ? base : "https://" + base); }
+  catch { return null; }
+  // URLSearchParams codifica tudo e preserva query e hash existentes.
+  for (const [k, v] of Object.entries(params)) if (v) url.searchParams.set(k, v);
+  return url.toString();
+}
 
-    updatePreview();
-    dateInput.addEventListener('input', updatePreview);
+async function copyText(text, btn) {
+  try { await navigator.clipboard.writeText(text); }
+  catch {
+    const ta = document.createElement("textarea"); ta.value = text;
+    document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove();
+  }
+  const old = btn.textContent; btn.textContent = "Copiado!"; setTimeout(() => btn.textContent = old, 1500);
+}
 
-    document.getElementById('downloadBtn').addEventListener('click', () => {
-      const csv = buildCSV(dateInput.value);
-      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
+function saveHistory(items) {
+  try {
+    const prev = JSON.parse(localStorage.getItem("utm_history") || "[]");
+    localStorage.setItem("utm_history", JSON.stringify([...items, ...prev].slice(0, 50)));
+  } catch {}
+}
 
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `lista_canais_${dateInput.value.replace(/\//g,'-')}_ate_fim_ano.csv`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    });
-  </script>
+function renderHistoryCount() {
+  try {
+    const n = JSON.parse(localStorage.getItem("utm_history") || "[]").length;
+    const el = $("historyCount"); if (el) el.textContent = n ? `Histórico: ${n} link(s) gerados nesta sessão/navegador.` : "";
+  } catch {}
+}
+
+$("utmForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const erro = $("erro"); erro.hidden = true; erro.textContent = "";
+  const urls = getUrls();
+  const source = slug($("utmSource").value), medium = slug($("utmMedium").value);
+  const problems = [];
+  if (!urls.length) problems.push("Informe ao menos a URL 1.");
+  if (!source) problems.push("Informe utm_source.");
+  if (!medium) problems.push("Informe utm_medium.");
+  const pmkt = $("pmkt").value.trim();
+  if (pmkt && (!/^\d+$/.test(pmkt) || +pmkt < 1 || +pmkt > 100)) problems.push("MMM deve ser um número de 1 a 100.");
+  if (problems.length) { erro.textContent = problems.join("\n"); erro.hidden = false; return; }
+
+  const params = {
+    utm_id: slug($("utm_id").value),
+    utm_source: source, utm_medium: medium,
+    utm_campaign: slug($("utmCampaign").value),
+    utm_term: slug($("utmTerm").value),
+    utm_content: slug($("utmContent").value),
+    pmkt: pmkt || ""
+  };
+  // Remove vazios sem apagar um utm_id "0" válido — aqui vazio é "" mesmo.
+  Object.keys(params).forEach(k => { if (!params[k]) delete params[k]; });
+
+  const built = [];
+  const bad = [];
+  for (const { el, value } of urls) {
+    const out = buildUrl(value, params);
+    el.setAttribute("aria-invalid", out ? "false" : "true");
+    if (out) built.push(out); else bad.push(value);
+  }
+  if (bad.length) { erro.textContent = "URL inválida: " + bad.join(", "); erro.hidden = false; }
+  if (!built.length) return;
+
+  saveHistory(built);
+  const box = $("resultado");
+  box.innerHTML = `<h2>Links gerados (${built.length})</h2><div class="result"></div>
+    <div class="row">
+      <button type="button" class="btn-primary" id="copyAll">Copiar todos</button>
+      <button type="button" class="btn-ghost" id="downloadCsv">Baixar CSV</button>
+      <button type="button" class="btn-ghost" id="clearHistory">Limpar histórico</button>
+    </div>
+    <p class="history" id="historyCount"></p>`;
+  const result = box.querySelector(".result");
+  built.forEach((link, i) => {
+    const div = document.createElement("div"); div.className = "link-box";
+    const code = document.createElement("code"); code.textContent = link;
+    const actions = document.createElement("div"); actions.className = "actions";
+    const copy = document.createElement("button"); copy.type = "button"; copy.className = "btn-ghost"; copy.textContent = "Copiar";
+    copy.addEventListener("click", () => copyText(link, copy));
+    const open = document.createElement("a"); open.href = link; open.target = "_blank"; open.rel = "noopener";
+    open.innerHTML = `<button type="button" class="btn-ghost">Testar link</button>`;
+    actions.append(copy, open); div.append(code, actions); result.append(div);
+  });
+  $("copyAll").addEventListener("click", ev => copyText(built.join("\n"), ev.currentTarget));
+  $("downloadCsv").addEventListener("click", () => {
+    const csv = "url_original;url_com_utm\n" + built.map((u, i) => `"${urls[i].value}";"${u}"`).join("\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }));
+    a.download = "links-utm.csv"; a.click(); URL.revokeObjectURL(a.href);
+  });
+  $("clearHistory").addEventListener("click", () => { localStorage.removeItem("utm_history"); renderHistoryCount(); });
+  renderHistoryCount();
+  box.scrollIntoView({ behavior: "smooth", block: "start" });
+});
+
+$("limpar").addEventListener("click", () => { $("resultado").innerHTML = ""; $("erro").hidden = true; });
+renderHistoryCount();
+</script>
 </body>
 </html>
